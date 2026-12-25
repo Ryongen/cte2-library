@@ -4,16 +4,33 @@
 // a fetch, not a migration. Group files are pulled on demand - opening Affixes
 // should not cost the 250 KB of spell data.
 
-const BASE = new URL(".", new URL("..", import.meta.url)).pathname;
+// the full url, so a page on another site importing this still asks this one
+const BASE = new URL(".", new URL("..", import.meta.url)).href;
 
 function dataUrl(...parts) {
-  return `${BASE}data/${parts.join("/")}`.replace(/\/{2,}/g, "/");
+  return joinUrl("data", parts);
 }
 
+// slashes are collapsed after BASE only: the "//" in "https://" has to stay
+function joinUrl(dir, parts) {
+  return BASE + `${dir}/${parts.join("/")}`.replace(/\/{2,}/g, "/");
+}
+
+const texts = new Map(); // url -> promise of the response text
+
+// The text is what is kept, and parsed afresh on every call: locale patches
+// change the parsed objects in place, and two languages must not share them.
 async function getJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText} - ${url}`);
-  return res.json();
+  let text = texts.get(url);
+  if (!text) {
+    text = fetch(url).then((res) => {
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText} - ${url}`);
+      return res.text();
+    });
+    texts.set(url, text);
+    text.catch(() => texts.delete(url));
+  }
+  return JSON.parse(await text);
 }
 
 export async function loadVersions() {
@@ -75,6 +92,8 @@ export async function loadGroup(version, key) {
       return group;
     });
   version.groups.set(key, promise);
+  // a failed load is forgotten, so the next call tries again
+  promise.catch(() => version.groups.delete(key));
   return promise;
 }
 
@@ -106,5 +125,5 @@ export function mergePatch(target, patch) {
 }
 
 export function iconUrl(...parts) {
-  return `${BASE}assets/icons/${parts.join("/")}`.replace(/\/{2,}/g, "/");
+  return joinUrl("assets/icons", parts);
 }
