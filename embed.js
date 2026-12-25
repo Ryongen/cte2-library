@@ -1,12 +1,12 @@
-// Library tooltips on another site's links to the library.
+// Tooltips on another site's links to the library and to the quest viewer.
 //
 //   <link rel="stylesheet" href="https://ryongen.github.io/cte2-library/embed.css">
 //   <script type="module" src="https://ryongen.github.io/cte2-library/embed.js"></script>
 //
 // Hovering or focusing a link opens a card, and a link with the class
 // `cte2-card` gets its card in the page. Everything that decides what a card
-// says is in src/tip.js, the same code the library page runs. When anything
-// goes wrong the link is simply left as it was.
+// says is in src/tip.js, the same code the library page runs, and for quests in
+// src/quest-tip.js. When anything goes wrong the link is simply left as it was.
 
 import { loadVersions, loadVersion, resolveLocale } from "./src/data.js";
 import { Scaling } from "./src/scaling.js";
@@ -15,6 +15,7 @@ import {
   GROUP_KEYS, clampLevel, pickableRarity, readParams, pickVersion,
   loadTipGroup, tipLines, tipHtml,
 } from "./src/tip.js";
+import { parseQuestLink, questTipHtml } from "./src/quest-tip.js";
 
 // what a link has to point at, wherever this file itself was served from
 const LIBRARY = new URL("https://ryongen.github.io/cte2-library/");
@@ -30,10 +31,15 @@ const HOVER_ID = "cte2-hover-card";
 
 // ------------------------------------------------------------------ links
 
-/** { group, id, params } for a link to a library entry, otherwise null. */
+/**
+ * { group, id, params } for a link to a library entry, { quest } for one to the
+ * quest viewer, otherwise null.
+ */
 function parseLink(link) {
   let url;
   try { url = new URL(link.href); } catch { return null; }
+  const quest = parseQuestLink(url);
+  if (quest) return { quest };
   if (url.origin !== LIBRARY.origin || url.pathname !== LIBRARY.pathname) return null;
   const params = url.searchParams;
   const group = params.get("g");
@@ -41,7 +47,7 @@ function parseLink(link) {
   return id && GROUP_KEYS.includes(group) ? { group, id, params } : null;
 }
 
-/** The library link an event landed in. Links in our own cards do not count. */
+/** The link with a card that an event landed in. Links in our own cards do not count. */
 function linkAt(target) {
   const link = target?.closest?.("a[href]");
   if (!link || link.closest(".cte2-tooltip")) return null;
@@ -100,6 +106,9 @@ async function loadContent(link) {
   const source = parseLink(link);
   if (!source) return null;
   try {
+    if (source.quest) {
+      return { nodes: toNodes(await questTipHtml(source.quest, once)), lang: "en" };
+    }
     const want = readParams(source.params);
     const { pack } = pickVersion(await once("versions", loadVersions), want.v);
     // the English bundle holds the list that turns es_mx into es_es, and its
@@ -156,6 +165,12 @@ function toNodes(html, source) {
     pair.className = row.querySelector(":scope > .k") ? "pair" : "sentence";
     pair.append(...[...row.childNodes].filter((node) => !node.classList?.contains("bullet")));
     row.append(pair);
+  }
+  for (const img of template.content.querySelectorAll("img")) {
+    img.addEventListener("error", () => {
+      img.parentElement.classList.add("cte2-none");
+      img.remove();
+    });
   }
   for (const el of template.content.querySelectorAll("*")) {
     el.className = ["part", ...el.classList].map((name) => `cte2-${name}`).join(" ");
