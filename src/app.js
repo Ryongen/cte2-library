@@ -5,37 +5,34 @@
 // "search tooltips" toggle, and the entry list. Selecting an entry shows its
 // tooltip, built at the level currently in the box.
 
-import { loadVersions, loadVersion, loadGroup, iconUrl } from "./data.js";
+import { loadVersions, loadVersion, iconUrl } from "./data.js";
 import { Scaling, SkillLevel, MIN_LEVEL } from "./scaling.js";
 import {
-  buildTooltip, tooltipText, skillTagName, gearSlotName, affixTypeName,
+  tooltipText, skillTagName, gearSlotName, affixTypeName,
 } from "./tooltips.js";
 import { titleCase } from "./stats.js";
-import { indexAffixGear, gearTypeName } from "./gear.js";
+import { gearTypeName } from "./gear.js";
 import { t, setUiLocale, applyUi } from "./ui.js";
 import { countUsage, countVisit } from "./usage.js";
+import {
+  GROUP_KEYS, RARITY_GROUPS, clampLevel, pickableRarity, readParams,
+  pickVersion, loadTipGroup, tipLines, tipHtml,
+} from "./tip.js";
 
-const GROUPS = [
-  ["currency", "Currency", "currency"],
-  ["affix", "Affixes", "affix"],
-  ["gem", "Gems", "gem"],
-  ["rune", "Runes", "rune"],
-  ["unique_gear", "Unique Gear", "unique_gear"],
-  ["runeword", "Runewords", "runeword"],
-  ["aura", "Auras", "aura"],
-  ["supp_gem", "Support Gems", "supp_gem"],
-  ["effect", "Status Effects", "effect"],
-  ["spell", "Spells", "spell"],
-  ["prof", "Profession EXP", "prof"],
-];
-
-// BestiaryGroup.hasRarityPicker is set on the two gem groups alone, but an
-// affix rolls its percent in the very same window: AffixData.getMinMax is the
-// gear rarity's `stat_percents`, which is what SkillGemBlueprint rolls a gem's
-// perc in. So the picker rides on affixes here too - "Any" is the affix's whole
-// span, the way the group has always read, and picking a rarity narrows it to
-// what that tier can actually roll.
-const RARITY_GROUPS = new Set(["affix", "aura", "supp_gem"]);
+// each rail entry's English name; the key doubles as the icon's file name
+const GROUP_NAMES = {
+  currency: "Currency",
+  affix: "Affixes",
+  gem: "Gems",
+  rune: "Runes",
+  unique_gear: "Unique Gear",
+  runeword: "Runewords",
+  aura: "Auras",
+  supp_gem: "Support Gems",
+  effect: "Status Effects",
+  spell: "Spells",
+  prof: "Profession EXP",
+};
 
 // which filter dimensions each group offers, and the ui.js string naming each
 // `gear` is the resolved list - which base items an affix can actually roll
@@ -76,9 +73,7 @@ const state = {
   // which is the answer people actually want and is per-entry, so it cannot be
   // a number in the box until someone types one
   skillLvl: null,
-  effects: null,        // id -> status effect row, for the skills that grant one
-  spells: null,         // id -> spell row, for the skills a skill triggers
-  uniques: null,        // id -> unique row, for naming the pieces of a set
+  data: null,           // loadTipGroup's rows and lookups for this group
   cats: null,           // gear category key -> {name, order}
   rarity: null,
   search: "",
@@ -99,20 +94,17 @@ async function boot() {
     return;
   }
   const params = new URLSearchParams(location.search);
-  const wanted = params.get("v");
-  const pick = state.versions.find((v) => v.pack === wanted)
-    || state.versions.find((v) => v.pack === localStorage.getItem("cte2.version"))
-    || state.versions[0];
+  const url = readParams(params);
+  const pick = pickVersion(state.versions, url.v,
+    () => localStorage.getItem("cte2.version"));
 
   if (params.get("g")) state.group = params.get("g");
-  const lvl = parseInt(params.get("lvl"), 10);
-  if (Number.isFinite(lvl)) state.lvl = lvl;
-  const slvl = parseInt(params.get("slvl"), 10);
-  if (Number.isFinite(slvl)) state.skillLvl = slvl;
+  if (url.lvl != null) state.lvl = url.lvl;
+  if (url.slvl != null) state.skillLvl = url.slvl;
   // checked against the version's own picker once that has loaded, below
-  if (params.get("r")) state.rarity = params.get("r");
+  state.rarity = url.r;
   // checked against the version's own list once that has loaded
-  state.locale = params.get("lang") || stored("cte2.lang");
+  state.locale = url.lang || stored("cte2.lang");
 
   renderVersionPicker();
   renderGroupRail();
@@ -127,13 +119,10 @@ async function selectVersion(pack, selectId) {
   setUiLocale(state.locale, state.version.translated);
   applyUi();
   state.scaling = new Scaling(state.version.balance);
-  state.effects = null;
-  state.spells = null;
-  state.uniques = null;
   state.cats = new Map((state.version.balance.gearCategories || [])
     .map((c) => [c.key, c]));
-  state.lvl = clampLevel(state.lvl);
-  state.rarity = pickableRarity(state.rarity);
+  state.lvl = clampLevel(state.lvl, state.scaling);
+  state.rarity = pickableRarity(state.rarity, state.version.balance);
   localStorage.setItem("cte2.version", pack);
   $("#version").value = pack;
   renderLangPicker();
@@ -143,49 +132,19 @@ async function selectVersion(pack, selectId) {
   await selectGroup(state.group, selectId);
 }
 
-function clampLevel(lvl) {
-  const max = state.scaling?.maxLevel || 100;
-  if (!Number.isFinite(lvl)) return MIN_LEVEL;
-  return Math.min(Math.max(lvl, MIN_LEVEL), max);
-}
-
-// A rarity id off the url means something only if this version's picker offers
-// it: the ids are the pack's own, and one it does not ship would sit in the
-// select as a pick that matches nothing and narrows nothing. "Any" is the
-// honest fallback, and it is the default anyway.
-function pickableRarity(rid) {
-  if (!rid) return null;
-  const picks = state.version?.balance?.pickableRarities || [];
-  return picks.includes(rid) ? rid : null;
-}
-
 async function selectGroup(key, selectId) {
-  if (!GROUPS.some(([k]) => k === key)) key = "unique_gear";
+  if (!GROUP_KEYS.includes(key)) key = "unique_gear";
   state.group = key;
   state.filters = {};
   state.selected = null;
   state.tooltipCache = new WeakMap();
 
-  const group = await loadGroup(state.version, key);
-  state.rows = group.rows || [];
-  // the affix -> base item mapping is a join across two files, so it is done
-  // once here rather than per row on every keystroke
-  if (key === "affix") indexAffixGear(state.rows, state.version.balance.gearTypes);
-  // a skill shows the buff it puts up, and the effect rows are where those
-  // stats live - one extra fetch for the one group that needs it, rather than
-  // a copy of every effect baked into every skill that grants it
-  if (key === "spell" && !state.effects) {
-    const effects = await loadGroup(state.version, "effect");
-    state.effects = new Map((effects.rows || []).map((r) => [r.id, r]));
-  }
-  // a skill also draws the skills it triggers, and those are rows of this
-  // same group - so this is an index of what is already loaded, not a fetch
-  if (key === "spell") state.spells = new Map(state.rows.map((r) => [r.id, r]));
-  // a unique in a set names its siblings, and they are rows of this same
-  // group - an index of what is already loaded, not a fetch
-  if (key === "unique_gear") {
-    state.uniques = new Map(state.rows.map((r) => [r.id, r]));
-  }
+  const { version } = state;
+  const data = await loadTipGroup(version, key);
+  // another group or version was picked while this one loaded
+  if (state.group !== key || state.version !== version) return;
+  state.data = data;
+  state.rows = data.rows;
   renderGroupRail();
   renderFilters();
   applyFilter();
@@ -225,10 +184,10 @@ function renderGroupRail() {
   // the version's own names, translated when a language is picked; these
   // English ones only fill in before the first version has loaded
   const names = state.version?.balance?.groupNames || {};
-  $("#rail").innerHTML = GROUPS.map(([key, label, icon]) => `
+  $("#rail").innerHTML = GROUP_KEYS.map((key) => `
     <button class="grp${key === state.group ? " on" : ""}" data-group="${key}">
-      <img src="${iconUrl("group", icon + ".png")}" alt="" width="20" height="20">
-      <span class="lbl">${esc(names[key] || label)}</span>
+      <img src="${iconUrl("group", key + ".png")}" alt="" width="20" height="20">
+      <span class="lbl">${esc(names[key] || GROUP_NAMES[key])}</span>
       <span class="n">${counts[key] ?? ""}</span>
     </button>`).join("");
 }
@@ -364,7 +323,7 @@ function renderList() {
     host.innerHTML = `<p class="empty">${esc(t("nothing"))}</p>`;
     return;
   }
-  const icon = GROUPS.find(([k]) => k === state.group)?.[2];
+  const icon = state.group;
   host.innerHTML = state.filtered.map((row, i) => {
     const src = state.group === "spell"
       ? iconUrl("spell", row.id + ".png") : iconUrl("group", icon + ".png");
@@ -377,26 +336,17 @@ function renderList() {
   }).join("");
 }
 
-function currentRarity() {
-  if (!state.rarity || !RARITY_GROUPS.has(state.group)) return null;
-  return state.version.balance.rarities?.[state.rarity] || null;
-}
-
 function tooltipFor(row) {
   const stamp = `${state.lvl}|${state.rarity || ""}|${state.skillLvl ?? ""}`;
   let entry = state.tooltipCache.get(row);
   if (entry && entry.stamp === stamp) return entry;
-  const lines = buildTooltip(state.group, row, {
-    lvl: state.lvl,
-    lang: state.version.lang,
-    translated: state.version.translated,
-    balance: state.version.balance,
+  const lines = tipLines(row, state.data, {
+    group: state.group,
+    version: state.version,
     scaling: state.scaling,
-    rarity: currentRarity(),
+    lvl: state.lvl,
+    rarity: state.rarity,
     skillLvl: state.skillLvl,
-    effects: state.effects,
-    spells: state.spells,
-    uniques: state.uniques,
   });
   entry = { stamp, lines, text: tooltipText(lines) };
   state.tooltipCache.set(row, entry);
@@ -435,10 +385,7 @@ function renderTooltip() {
     return;
   }
   const { lines } = tooltipFor(state.selected);
-  host.innerHTML = `<div class="tooltip">${lines.map((l) => (
-    l.kind === "blank" ? '<div class="sp"></div>'
-      : `<div class="tl ${l.kind}">${l.html}</div>`
-  )).join("")}</div>`;
+  host.innerHTML = `<div class="tooltip">${tipHtml(lines)}</div>`;
 }
 
 // ------------------------------------------------------------------ events
@@ -496,7 +443,7 @@ function wireControls() {
   });
 
   $("#level").addEventListener("input", (e) => {
-    state.lvl = clampLevel(parseInt(e.target.value, 10));
+    state.lvl = clampLevel(parseInt(e.target.value, 10), state.scaling);
     state.tooltipCache = new WeakMap();
     renderTooltip();
     if (state.search && state.searchTooltips) applyFilter();
