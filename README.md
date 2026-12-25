@@ -74,6 +74,12 @@ A link needs `g` (the category) and `id`; `v`, `lvl`, `slvl`, `r` and `lang` are
 optional. The easiest way is to copy the address bar:
 `https://ryongen.github.io/cte2-library/?g=spell&id=fireball&lvl=75`
 
+Links to the [quest viewer](https://ryongen.github.io/CTE2-Quest-Viewer/) work
+too, for a quest or for a whole chapter:
+
+- `https://ryongen.github.io/CTE2-Quest-Viewer/#/act_0/3059FF2D6DB1AC9F`
+- `https://ryongen.github.io/CTE2-Quest-Viewer/#/act_0`
+
 Give a link the class `cte2-card` to show the tooltip in the page, under the
 text the link is in.
 

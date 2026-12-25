@@ -1,4 +1,4 @@
-/* Library tooltips on another site. The look is app.css's tooltip section;
+/* Library and quest tooltips on another site. The look is app.css's tooltip section;
    what differs is that a host page's own rules are all around it.
 
    Every color is a --cte2- property, set nowhere in here so that a host can
@@ -177,4 +177,34 @@
   color: var(--cte2-runes, #ff5555);
   letter-spacing: .08em;
   font-weight: 700;
+}
+
+/* quests and quest chapters */
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-top { display: flex; gap: 10px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-text { min-width: 0; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-top > .cte2-quest-icon { width: 32px; height: 32px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-icon.cte2-none {
+  background: var(--cte2-icon-bg, rgba(255, 255, 255, .08));
+  border: 1px solid var(--cte2-icon-edge, rgba(255, 255, 255, .18));
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-icon > img.cte2-part {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-quest-label { color: var(--cte2-accent, #e0a44c); font-weight: 700; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-quest-row { display: flex; gap: 8px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-name { min-width: 0; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-quest-count {
+  flex: none;
+  color: var(--cte2-value, #aaaaaa);
+  font-variant-numeric: tabular-nums;
 }
