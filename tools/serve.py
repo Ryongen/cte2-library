@@ -2,11 +2,16 @@
 
     python tools/serve.py            # serve on 8777 and open a browser
     python tools/serve.py --port 9000 --no-open
+    python tools/serve.py --cors     # let pages on other origins load files
 
 The site is plain static files, so this is only a convenience - any static
 server works, and GitHub Pages needs no equivalent. It does set no-cache
 headers, because the whole point of running it locally is to see an edit
 without fighting the browser cache.
+
+--cors is for trying embed.js from a page on another port, see
+tools/embed-demo.html. It is off by default because it lets any page open in
+the browser read the whole working folder.
 """
 
 import argparse
@@ -21,6 +26,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    cors = False
     extensions_map = {
         **http.server.SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript",
@@ -31,6 +37,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, max-age=0")
+        if self.cors:
+            self.send_header("Access-Control-Allow-Origin", "*")
         super().end_headers()
 
     def log_message(self, fmt, *args):
@@ -50,8 +58,11 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8777)
     ap.add_argument("--no-open", action="store_true", help="do not launch a browser")
+    ap.add_argument("--cors", action="store_true",
+                    help="let pages on other origins read every file served")
     args = ap.parse_args(argv)
 
+    Handler.cors = args.cors
     handler = functools.partial(Handler, directory=REPO)
     with Server(("127.0.0.1", args.port), handler) as httpd:
         url = f"http://127.0.0.1:{args.port}/"

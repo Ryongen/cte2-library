@@ -61,6 +61,28 @@ Currently pack version **2.1.4**:
 86 currency orbs · 72 gems · 59 runewords · 55 profession exp sources ·
 28 auras · 22 runes
 
+## Tooltips on your own site
+
+Add these two tags, and links to the library show their tooltip on hover:
+
+```html
+<link rel="stylesheet" href="https://ryongen.github.io/cte2-library/embed.css">
+<script type="module" src="https://ryongen.github.io/cte2-library/embed.js"></script>
+```
+
+A link needs `g` (the category) and `id`; `v`, `lvl`, `slvl`, `r` and `lang` are
+optional. The easiest way is to copy the address bar:
+`https://ryongen.github.io/cte2-library/?g=spell&id=fireball&lvl=75`
+
+Give a link the class `cte2-card` to show the tooltip in the page, under the
+text the link is in.
+
+Colors are `--cte2-` properties, listed in [embed.css](embed.css):
+
+```css
+:root { --cte2-bg: #14161a; --cte2-edge: #e0a44c; }
+```
+
 ## Running it locally
 
 ```

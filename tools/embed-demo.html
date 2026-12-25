@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  Try embed.js and embed.css, from another origin the way a real host does:
+
+    python tools/serve.py --port 8777 --no-open
+    python tools/serve.py --port 8778 --no-open --cors
+    http://127.0.0.1:8777/tools/embed-demo.html?lib=http://127.0.0.1:8778/
+
+  Without ?lib= the files come from this same server.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTE2 Library embed demo</title>
+<style>
+  /* a stand-in for a Material-style wiki, rules that get in the way included */
+  html { font-size: 125%; }
+  body { margin: 0; background: #fff; color: #222; font: 16px/1.6 sans-serif; }
+  body.dark { background: #1e2129; color: #ddd; }
+  .md-typeset { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .md-typeset a { color: #4051b5; text-decoration: none; }
+  .dark .md-typeset a { color: #8c9eff; }
+  .md-typeset a:hover, .md-typeset a:focus { color: #00a0ff; }
+  .md-typeset h2 { font-weight: 300; letter-spacing: -.01em; }
+  .md-typeset table { border-collapse: collapse; }
+  .md-typeset th, .md-typeset td { border: 1px solid #8886; padding: 8px 12px; vertical-align: top; }
+  .md-typeset .title, .md-typeset .meta, .md-typeset .k, .md-typeset .v { background: red; }
+</style>
+<script>
+  // This page is published with the library, so an address off the url may only
+  // decide which script runs when the page is opened locally.
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const asked = local && new URLSearchParams(location.search).get("lib");
+  const lib = new URL(asked || "../", location.href);
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = new URL("embed.css", lib);
+  const js = document.createElement("script");
+  js.type = "module";
+  js.src = new URL("embed.js", lib);
+  document.head.append(css, js);
+</script>
+</head>
+<body>
+<main class="md-typeset">
+<h1>Embed demo</h1>
+<p>
+  <button type="button" id="swap">Swap content</button>
+  <button type="button" id="scheme">Light / dark</button>
+</p>
+
+<div id="content">
+<h2>One per group</h2>
+<ul id="groups">
+  <li><a href="https://ryongen.github.io/cte2-library/?g=currency&amp;id=sharpening_stone_1">currency</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=affix&amp;id=azure&amp;lvl=50">affix</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=gem&amp;id=ruby1">gem</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=rune&amp;id=eno">rune</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=unique_gear&amp;id=arcane_ward&amp;lvl=75">unique_gear</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=runeword&amp;id=breath_of_the_dying&amp;lvl=100">runeword</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=aura&amp;id=critical_hit&amp;r=epic">aura</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=supp_gem&amp;id=brutality&amp;r=rare&amp;lvl=20">supp_gem</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=effect&amp;id=banishing_blade&amp;lvl=30">effect</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?v=2.1.4&amp;g=spell&amp;id=fireball&amp;lvl=75">spell</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=prof&amp;id=minecraft:beetroot">prof</a></li>
+</ul>
+
+<h2>Special cases</h2>
+<ul id="special">
+  <li><a href="https://ryongen.github.io/cte2-library/?v=2.1.4&amp;g=unique_gear&amp;lvl=100&amp;id=arctic_horn">a set piece</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?v=2.1.4&amp;g=spell&amp;slvl=28&amp;id=banishing_blade">triggers another skill</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?v=2.1.4&amp;g=affix&amp;lvl=100&amp;r=mythic&amp;id=strong_int_armor_suf">an affix at one rarity</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=spell&amp;lang=zh_cn&amp;id=fireball">Chinese</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=spell&amp;lang=es_mx&amp;id=fireball">Spanish, by an alias</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?v=0.0.1&amp;g=gem&amp;lang=xx_xx&amp;id=ruby1">unknown version and language</a></li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=spell&amp;id=no_such_spell">wrong id</a>, stays a plain link</li>
+  <li><a href="https://ryongen.github.io/cte2-library/?g=no_such_group&amp;id=fireball">wrong group</a>, stays a plain link</li>
+</ul>
+
+<h2>Cards in the page</h2>
+<p id="alone"><a class="cte2-card" href="https://ryongen.github.io/cte2-library/?g=rune&amp;id=fey">Alone in a paragraph</a></p>
+<p id="sentence">In a sentence, <a class="cte2-card" href="https://ryongen.github.io/cte2-library/?g=gem&amp;id=topaz1">this gem</a>
+  and <em>then <a class="cte2-card" href="https://ryongen.github.io/cte2-library/?g=spell&amp;id=banishing_blade">this spell</a></em> leave the text in one piece.</p>
+<ul id="list">
+  <li>A list item with <a class="cte2-card" href="https://ryongen.github.io/cte2-library/?g=unique_gear&amp;id=arctic_horn&amp;lvl=100">a unique</a> and a list of its own
+    <ul><li>nested item</li></ul>
+  </li>
+  <li>The next item</li>
+</ul>
+<table id="table">
+  <tr><th>Name</th><th>Note</th></tr>
+  <tr>
+    <td><a class="cte2-card" href="https://ryongen.github.io/cte2-library/?g=aura&amp;id=critical_damage">An aura</a></td>
+    <td>A long note beside it that asks for all the width the table can give, and so leaves little to the first column.</td>
+  </tr>
+</table>
+<p id="bad-card"><a class="cte2-card" href="https://ryongen.github.io/cte2-library/?g=rune&amp;id=no_such_rune">A card with a wrong id</a> stays a plain link.</p>
+</div>
+</main>
+
+<template id="other">
+  <h2>Swapped in</h2>
+  <p><a href="https://ryongen.github.io/cte2-library/?g=rune&amp;id=end">a rune</a></p>
+  <p><a class="cte2-card" href="https://ryongen.github.io/cte2-library/?g=currency&amp;id=sharpening_stone_1">a card</a></p>
+</template>
+
+<script>
+  const content = document.getElementById("content");
+  const pages = [content.innerHTML, document.getElementById("other").innerHTML];
+  let page = 0;
+  document.getElementById("swap").onclick = () => {
+    page = 1 - page;
+    content.innerHTML = pages[page];
+  };
+  document.getElementById("scheme").onclick = () => document.body.classList.toggle("dark");
+</script>
+</body>
+</html>

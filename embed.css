@@ -1,0 +1,167 @@
+/* Library tooltips on another site. The look is app.css's tooltip section;
+   what differs is that a host page's own rules are all around it.
+
+   Every color is a --cte2- property, set nowhere in here so that a host can
+   set it on any ancestor. The defaults are the var() fallbacks.
+
+   .cte2-part is on every element inside a card. The tripled class outranks
+   host rules such as ".md-typeset a:hover". Sizes are px because hosts change
+   the root font size. */
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip {
+  all: initial;
+  display: block;
+  box-sizing: border-box;
+  direction: ltr;
+  color-scheme: dark;
+  background: var(--cte2-bg, #100010);
+  border: 2px solid var(--cte2-edge, #2b0a5e);
+  border-radius: 4px;
+  padding: 10px 12px;
+  color: var(--cte2-ink, #d7dbe3);
+  font-family: "Minecraftia", ui-monospace, "Consolas", monospace;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.cte2-tooltip.cte2-tooltip.cte2-hover {
+  position: fixed;
+  z-index: 10000;
+  top: 0;
+  left: 0;
+  width: max-content;
+  min-width: min(240px, calc(100vw - 36px));
+  max-width: min(420px, calc(100vw - 36px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 4px 16px var(--cte2-shadow, rgba(0, 0, 0, .45));
+}
+
+/* the minimum is for table cells, which would shrink a card to one word */
+.cte2-tooltip.cte2-tooltip.cte2-inline {
+  min-width: min(260px, 70vw);
+  max-width: 420px;
+  margin: 8px 0;
+}
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-part { all: unset; box-sizing: border-box; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-part::before,
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-part::after { content: none; }
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-sp { display: block; height: .7em; }
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-title { font-size: 15px; font-weight: 700; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl .cte2-title { font-weight: 700; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-sub { color: var(--cte2-sub, #8b93a1); }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-flavor {
+  color: var(--cte2-flavor, #8a7fb5);
+  font-style: italic;
+}
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl .cte2-range { color: var(--cte2-range, #55ff55); }
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-meta { display: flex; gap: 8px; font-size: 12px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-meta .cte2-k { color: var(--cte2-dim, #6e7583); }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-meta .cte2-v {
+  color: var(--cte2-value, #aaaaaa);
+  font-variant-numeric: tabular-nums;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-meta .cte2-skill-lvl { color: var(--cte2-accent, #e0a44c); }
+
+/* links to other entries */
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-proc-link {
+  color: var(--cte2-link, #ff8f8f);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-proc-link:hover { color: var(--cte2-link-hover, #ffc2c2); }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-proc-link:focus-visible {
+  outline: 2px solid var(--cte2-accent, #e0a44c);
+  outline-offset: 1px;
+}
+
+/* status effects a skill puts up */
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-eff {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-eff .cte2-eff-name { font-weight: 700; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl .cte2-eff-note {
+  color: var(--cte2-dim, #6e7583);
+  font-size: 12px;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-sub-stat { padding-left: 14px; }
+
+/* triggered skills */
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-proc,
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-proc-body {
+  border-left: 2px solid var(--cte2-proc-edge, #6b3040);
+  padding-left: 10px;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-proc { margin-top: 5px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-proc-body { color: var(--cte2-proc-text, #9aa1ad); }
+
+/* gear sets */
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set,
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-piece,
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-bonus {
+  border-left: 2px solid var(--cte2-set-edge, #6b5a30);
+  padding-left: 10px;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set { margin-top: 5px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-piece { display: flex; gap: 8px; flex-wrap: wrap; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set .cte2-set-name { color: var(--cte2-set-name, #e8c86a); }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-piece .cte2-set-piece { font-size: 12px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-piece .cte2-proc-link { color: var(--cte2-set-link, #d8b45c); }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-piece .cte2-proc-link:hover { color: var(--cte2-set-link-hover, #f6dc9a); }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-piece .cte2-here {
+  color: var(--cte2-sub, #8b93a1);
+  text-decoration: underline dotted;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-set-bonus .cte2-set-tier {
+  color: var(--cte2-dim, #6e7583);
+  font-size: 12px;
+  margin-right: 6px;
+}
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--cte2-chip-bg, #23283a);
+  color: var(--cte2-chip, #9fb0d0);
+  font-size: 11px;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-chip.cte2-excl {
+  background: var(--cte2-chip-excl-bg, #2e1f22);
+  color: var(--cte2-chip-excl, #c98a8a);
+  text-decoration: line-through;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-chip.cte2-gear {
+  background: var(--cte2-chip-gear-bg, #1f2c26);
+  color: var(--cte2-chip-gear, #8fc7a8);
+}
+
+/* an item's own base numbers */
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base { display: flex; gap: 8px; color: var(--cte2-base, #d9c48b); }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base .cte2-k { flex: 1 1 auto; }
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base .cte2-v {
+  color: var(--cte2-base-value, #e8e8e8);
+  font-variant-numeric: tabular-nums;
+}
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base .cte2-v .cte2-mod { color: var(--cte2-base-mod, #9aa7c0); }
+
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-runes {
+  color: var(--cte2-runes, #ff5555);
+  letter-spacing: .08em;
+  font-weight: 700;
+}
