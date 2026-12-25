@@ -149,6 +149,14 @@ function toNodes(html, source) {
     link.append(...button.childNodes);
     button.replaceWith(link);
   }
+  // a base stat row is a flex row: keep its name and value in one item, or all
+  // of a sentence, so that no span of it becomes a column of its own
+  for (const row of template.content.querySelectorAll(".base")) {
+    const pair = document.createElement("span");
+    pair.className = row.querySelector(":scope > .k") ? "pair" : "sentence";
+    pair.append(...[...row.childNodes].filter((node) => !node.classList?.contains("bullet")));
+    row.append(pair);
+  }
   for (const el of template.content.querySelectorAll("*")) {
     el.className = ["part", ...el.classList].map((name) => `cte2-${name}`).join(" ");
   }
@@ -257,13 +265,26 @@ function lineUnderPointer(link) {
 }
 
 /**
+ * The size of the box fixed elements are laid out in. Not clientWidth: where a
+ * page keeps a gutter for a scrollbar it has not got, that counts the gutter.
+ */
+function fixedBox() {
+  const probe = document.createElement("span");
+  probe.style.cssText = "all:initial;position:fixed;inset:0;visibility:hidden;pointer-events:none";
+  document.body.append(probe);
+  const box = probe.getBoundingClientRect();
+  probe.remove();
+  return box;
+}
+
+/**
  * Below the link, else above, else beside it, else on the roomier side with
  * the card scrolling in what is there. The link stays clickable in all four.
  */
 function place() {
   const rects = shown.link.getClientRects();
   const at = rects[shown.line] || rects[0];
-  const { clientWidth: width, clientHeight: height } = document.documentElement;
+  const { width, height } = fixedBox();
   if (!at || at.bottom < 0 || at.top > height || at.right < 0 || at.left > width) {
     hide();
     return;
