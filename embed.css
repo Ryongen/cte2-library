@@ -30,8 +30,9 @@
   top: 0;
   left: 0;
   width: max-content;
-  min-width: min(240px, calc(100vw - 36px));
-  max-width: min(420px, calc(100vw - 36px));
+  /* not 100vw, which counts the scrollbar */
+  min-width: min(240px, calc(100% - 36px));
+  max-width: min(420px, calc(100% - 36px));
   overflow-y: auto;
   overscroll-behavior: contain;
   box-shadow: 0 4px 16px var(--cte2-shadow, rgba(0, 0, 0, .45));
@@ -153,9 +154,21 @@
 
 /* an item's own base numbers */
 .cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base { display: flex; gap: 8px; color: var(--cte2-base, #d9c48b); }
+/* name and value share a line when both fit, else the value drops under the
+   name; the bullet stays outside so that it never ends up on a line alone */
+.cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base .cte2-pair {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: anywhere; /* only for a word wider than the whole card */
+}
 .cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base .cte2-k { flex: 1 1 auto; }
 .cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base .cte2-v {
   color: var(--cte2-base-value, #e8e8e8);
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
 .cte2-tooltip.cte2-tooltip.cte2-tooltip .cte2-tl.cte2-base .cte2-v .cte2-mod { color: var(--cte2-base-mod, #9aa7c0); }
