@@ -8,7 +8,7 @@
 import { loadVersions, loadVersion, iconUrl } from "./data.js";
 import { Scaling, SkillLevel, MIN_LEVEL } from "./scaling.js";
 import {
-  tooltipText, skillTagName, gearSlotName, affixTypeName,
+  tooltipText, normalizeSearch, skillTagName, gearSlotName, affixTypeName,
 } from "./tooltips.js";
 import { titleCase } from "./stats.js";
 import { gearTypeName } from "./gear.js";
@@ -300,9 +300,9 @@ function matches(row) {
     if (!have.some((v) => set.has(v))) return false;
   }
   if (state.search) {
-    const q = state.search.toLowerCase();
-    const inName = row.name.toLowerCase().includes(q) || row.id.includes(q)
-      || Boolean(row.nameEn?.toLowerCase().includes(q));
+    const q = normalizeSearch(state.search);
+    const inName = normalizeSearch(row.name).includes(q) || row.id.includes(q)
+      || Boolean(row.nameEn && normalizeSearch(row.nameEn).includes(q));
     if (inName) return true;
     if (!state.searchTooltips) return false;
     return tooltipFor(row).text.includes(q);

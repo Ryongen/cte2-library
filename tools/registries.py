@@ -81,6 +81,10 @@ SUPPORT_REGISTRIES = {
     # the class trees. Their `perks` lists are what says which class a skill
     # belongs to - the spell folder names are display names, not ids.
     "spell_school": Registry("mmorpg", "mmorpg_spell_school", ID),
+    # what a currency does and what it may be used on. The currency entry only
+    # names these; the numbers that fill their tooltip text live here.
+    "item_mod":     Registry("library_of_exile", "library_of_exile_item_modification", ID),
+    "item_req":     Registry("library_of_exile", "library_of_exile_item_requirement", ID),
 }
 
 ALL_REGISTRIES = dict(GROUP_REGISTRIES)

@@ -275,11 +275,19 @@ const BUILDERS = {
   currency(row, ctx) {
     const rarity = ctx.balance.rarities?.[row.f?.rarity];
     const out = [title(row.name, colorOf(rarity?.color, "#ffffff"))];
+    // ExileCurrency.getTooltip names the item type in yellow, above the effects
+    for (const r of row.itemReq || []) out.push(plain("§e" + reqLabel(ctx, r)));
     out.push(blank());
     for (const m of row.mods || []) out.push(plain(modLabel(ctx, m)));
     if (row.modsOneOf?.length) {
       out.push(plain(t("oneOf") + ":"));
-      for (const m of row.modsOneOf) out.push(plain("  " + modLabel(ctx, m)));
+      // older bundles list bare ids, with no weight to make a chance from
+      const total = row.modsOneOf.reduce((sum, m) => sum + (m.w || 0), 0);
+      for (const m of row.modsOneOf) {
+        const chance = m.w == null || !total ? ""
+          : `${Math.floor((m.w / total) * 100)}% - `;
+        out.push(plain("  " + chance + modLabel(ctx, m.id ?? m)));
+      }
     }
     if (row.req?.length) {
       out.push(blank());
@@ -633,11 +641,13 @@ export function affixTypeName(translated, type) {
 }
 
 function modLabel(ctx, id) {
-  return toPlain(ctx.lang["library_of_exile.item_modification." + id]) || titleCase(id);
+  return toPlain(ctx.balance.itemMods?.[id]
+    || ctx.lang["library_of_exile.item_modification." + id]) || titleCase(id);
 }
 
 function reqLabel(ctx, id) {
-  return toPlain(ctx.lang["library_of_exile.item_requirement." + id]) || titleCase(id);
+  return toPlain(ctx.balance.itemReqs?.[id]
+    || ctx.lang["library_of_exile.item_requirement." + id]) || titleCase(id);
 }
 
 /** Build the tooltip lines for a row. Falls back to name + id. */
@@ -649,5 +659,11 @@ export function buildTooltip(groupKey, row, ctx) {
 
 /** Flat text of a tooltip, for the "search tooltips" toggle. */
 export function tooltipText(lines) {
-  return lines.map((l) => l.text).filter(Boolean).join(" ").toLowerCase();
+  return normalizeSearch(lines.map((l) => l.text).filter(Boolean).join(" "));
+}
+
+/** Search form: no icons (★ ☯ ⚔ ● ...), single spaces, lower case. */
+export function normalizeSearch(s) {
+  return String(s ?? "").replace(/\p{So}/gu, "").replace(/\s+/g, " ")
+    .trim().toLowerCase();
 }
