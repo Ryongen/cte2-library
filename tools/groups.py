@@ -9,6 +9,7 @@ changes them on every keystroke.
 import collections
 import re
 
+import currency_desc
 import registries as regs
 
 SECTION = "§"
@@ -307,7 +308,9 @@ def build_currency(ctx):
         row["req"] = list(e.get("req") or [])
         row["itemReq"] = list(e.get("item_type_requirement") or [])
         row["mods"] = [m.get("id") for m in (e.get("always_do_item_mods") or []) if m.get("id")]
-        row["modsOneOf"] = [m.get("id") for m in (e.get("pick_one_item_mod") or []) if m.get("id")]
+        # the weights are the outcome chances, ExileCurrency.getChanceTooltip
+        row["modsOneOf"] = [{"id": m["id"], "w": m.get("weight", 1)}
+                            for m in (e.get("pick_one_item_mod") or []) if m.get("id")]
         row["filters"] = {"rarity": [e.get("rar", "")]}
         rows.append(row)
     return rows
@@ -1050,10 +1053,7 @@ def build_balance(ctx):
         roll = r.get("stat_percents") or {}
         base = r.get("base_stat_percents") or {}
         rarities[rid] = {
-            # the lang key doubles the dot: "mmorpg.rarity..rare"
-            "name": (clean(ctx.raw("mmorpg.rarity.." + rid))
-                     or clean(ctx.raw("mmorpg.rarity." + rid))
-                     or title_case(rid)),
+            "name": currency_desc.rarity_name(ctx, rid),
             "color": r.get("text_format") or r.get("color") or "WHITE",
             "tier": r.get("item_tier", 0),
             "pctMin": roll.get("min", 0),
@@ -1091,6 +1091,8 @@ def build_balance(ctx):
     for sid, s in (ctx.reg.get("stat") or {}).items():
         stats[sid] = _stat_meta(s)
 
+    item_mods, item_reqs = currency_desc.describe(ctx, build_currency(ctx))
+
     return {
         "maxLevel": balance.get("MAX_LEVEL", 100),
         # Spell.getMaxLevelWithBonuses: a skill gem's rank ceiling is its own
@@ -1125,5 +1127,7 @@ def build_balance(ctx):
         "rarities": rarities,
         "pickableRarities": pickable,
         "valueCalcs": calcs,
+        "itemMods": item_mods,
+        "itemReqs": item_reqs,
         "stats": stats,
     }
